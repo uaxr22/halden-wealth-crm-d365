@@ -20,6 +20,11 @@ var HWMClientForm = (function () {
   function onLoad(ec) {
     var fc = ec.getFormContext();
     if (!val(fc, 'hwm_country')) attr(fc, 'hwm_country').setValue('United Kingdom');
+    // clear a field's validation message as soon as the user edits it
+    Object.keys(FIELDS).forEach(function (k) {
+      var a = attr(fc, FIELDS[k]);
+      if (a) a.addOnChange(function () { var c = fc.getControl(FIELDS[k]); if (c) c.clearNotification('hwm_' + k); fc.ui.clearFormNotification('hwm_validation'); });
+    });
     var lock = ['hwm_riskprofile', 'hwm_clientref'];
     lock.forEach(function (n) { var c = fc.getControl(n); if (c) c.setDisabled(true); });
   }

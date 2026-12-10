@@ -22,6 +22,7 @@ var HWMCaseForm = (function () {
     var fc = ec.getFormContext();
     var c = fc.getControl('hwm_sladue'); if (c) c.setDisabled(true);
     if (!a(fc, 'hwm_sladue').getValue()) setSla(ec);
+    ['hwm_casestatus', 'hwm_resolution', 'hwm_rootcause'].forEach(function (n) { a(fc, n).addOnChange(function () { fc.ui.clearFormNotification('hwm_case'); }); });
   }
   function onSave(ec) {
     var fc = ec.getFormContext();

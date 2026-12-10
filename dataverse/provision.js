@@ -191,6 +191,7 @@
       integrationmessage: [['hwm_name', 120], ['hwm_direction', 70], ['hwm_system', 120], ['hwm_messagetype', 180], ['hwm_clientid', 160], ['hwm_messagestatus', 90], ['hwm_processedon', 150], ['hwm_error', 260]],
       clientinteraction: [['hwm_interactionon', 140], ['hwm_interactiontype', 120], ['hwm_name', 260], ['hwm_clientid', 180]]
     };
+    const QF = { client: ['hwm_name', 'hwm_clientref', 'hwm_ninumber', 'hwm_email'], wealthaccount: ['hwm_name'], wealthcase: ['hwm_name', 'hwm_caseref'], integrationmessage: ['hwm_name', 'hwm_messagetype'] };
     await step('Views', async () => {
       for (const t of TABLES) {
         const m = meta[t.name], ln = m.LogicalName, cols = VIEWS[t.name];
@@ -201,7 +202,7 @@
         for (const v of q.value) {
           const show = v.querytype === 4 ? cols.slice(0, 3) : cols;
           const layout = '<grid name="resultset" object="' + m.ObjectTypeCode + '" jump="hwm_name" select="1" icon="1" preview="1"><row name="result" id="' + pk + '">' + show.map(c => '<cell name="' + c[0] + '" width="' + c[1] + '" />').join('') + '</row></grid>';
-          const fetch = '<fetch version="1.0" mapping="logical"><entity name="' + ln + '">' + show.map(c => '<attribute name="' + c[0] + '" />').join('') + '<attribute name="' + pk + '" /><order attribute="' + sortCol + '" descending="' + desc + '" />' + (v.querytype === 4 ? '<filter type="and"><condition attribute="statecode" operator="eq" value="0" /><filter type="or" isquickfindfields="1"><condition attribute="hwm_name" operator="like" value="{0}" /></filter></filter>' : v.querytype === 0 && /^Active/.test(v.name) ? '<filter type="and"><condition attribute="statecode" operator="eq" value="0" /></filter>' : '') + '</entity></fetch>';
+          const fetch = '<fetch version="1.0" mapping="logical"><entity name="' + ln + '">' + show.map(c => '<attribute name="' + c[0] + '" />').join('') + '<attribute name="' + pk + '" /><order attribute="' + sortCol + '" descending="' + desc + '" />' + (v.querytype === 4 ? '<filter type="and"><condition attribute="statecode" operator="eq" value="0" /></filter><filter type="or" isquickfindfields="1">' + (QF[t.name] || ['hwm_name']).map(f => '<condition attribute="' + f + '" operator="like" value="{0}" />').join('') + '</filter>' : v.querytype === 0 && /^Active/.test(v.name) ? '<filter type="and"><condition attribute="statecode" operator="eq" value="0" /></filter>' : '') + '</entity></fetch>';
           await api('PATCH', 'savedqueries(' + v.savedqueryid + ')', { layoutxml: layout, fetchxml: fetch });
           if (v.querytype === 0 && /^Active/.test(v.name)) viewIds[t.name] = v.savedqueryid;
         }

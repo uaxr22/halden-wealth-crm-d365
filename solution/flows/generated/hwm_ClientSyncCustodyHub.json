@@ -15,7 +15,7 @@
       }
     },
     "triggers": {
-      "When_an_active_client_changes": {
+      "When_a_client_address_or_status_changes": {
         "type": "OpenApiConnectionWebhook",
         "inputs": {
           "host": {
@@ -27,114 +27,128 @@
             "subscriptionRequest/message": 3,
             "subscriptionRequest/entityname": "hwm_client",
             "subscriptionRequest/scope": 4,
-            "subscriptionRequest/filteringattributes": "hwm_addressline1,hwm_city,hwm_postcode,hwm_country,hwm_clientstatus",
-            "subscriptionRequest/filterexpression": "hwm_clientstatus eq 712400001"
+            "subscriptionRequest/filteringattributes": "hwm_addressline1,hwm_city,hwm_postcode,hwm_country,hwm_clientstatus"
           },
           "authentication": "@parameters('$authentication')"
         }
       }
     },
     "actions": {
-      "Build_PARTY_ACCOUNT_UPSERT": {
-        "type": "Compose",
-        "inputs": {
-          "messageType": "PARTY_ACCOUNT_UPSERT",
-          "partyId": "@triggerOutputs()?['body/hwm_clientref']",
-          "party": {
-            "givenName": "@triggerOutputs()?['body/hwm_firstname']",
-            "familyName": "@{toUpper(triggerOutputs()?['body/hwm_lastname'])}",
-            "birthDate": "@{formatDateTime(triggerOutputs()?['body/hwm_dateofbirth'], 'yyyyMMdd')}",
-            "taxId": "@{toUpper(replace(triggerOutputs()?['body/hwm_ninumber'], ' ', ''))}",
-            "riskClass": "@{if(empty(triggerOutputs()?['body/hwm_riskprofile']), null, sub(triggerOutputs()?['body/hwm_riskprofile'], 712399999))}",
-            "address": {
-              "line1": "@triggerOutputs()?['body/hwm_addressline1']",
-              "city": "@triggerOutputs()?['body/hwm_city']",
-              "postCode": "@{toUpper(triggerOutputs()?['body/hwm_postcode'])}",
-              "countryIso2": "@{if(equals(triggerOutputs()?['body/hwm_country'], 'United Kingdom'), 'GB', null)}"
-            }
-          }
-        },
-        "runAfter": {}
-      },
-      "Contract_check_postcode": {
+      "Client_is_active": {
         "type": "If",
-        "runAfter": {
-          "Build_PARTY_ACCOUNT_UPSERT": [
-            "Succeeded"
-          ]
-        },
+        "runAfter": {},
         "expression": {
-          "and": [
-            {
-              "not": {
-                "equals": [
-                  "@empty(triggerOutputs()?['body/hwm_postcode'])",
-                  true
-                ]
-              }
-            },
-            {
-              "not": {
-                "equals": [
-                  "@empty(triggerOutputs()?['body/hwm_ninumber'])",
-                  true
-                ]
-              }
-            }
+          "equals": [
+            "@triggerOutputs()?['body/hwm_clientstatus']",
+            712400001
           ]
         },
         "actions": {
-          "Log_sent_message": {
-            "type": "OpenApiConnection",
+          "Build_PARTY_ACCOUNT_UPSERT": {
+            "type": "Compose",
             "inputs": {
-              "host": {
-                "connectionName": "shared_commondataserviceforapps",
-                "operationId": "CreateRecord",
-                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-              },
-              "parameters": {
-                "entityName": "hwm_integrationmessages",
-                "item/hwm_name": "@{concat('MSG-', formatDateTime(utcNow(), 'yyMMddHHmmss'))}",
-                "item/hwm_direction": 712400001,
-                "item/hwm_system": 712400000,
-                "item/hwm_messagetype": "PARTY_ACCOUNT_UPSERT",
-                "item/hwm_messagestatus": 712400000,
-                "item/hwm_processedon": "@utcNow()",
-                "item/hwm_payload": "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}",
-                "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/hwm_clientid']})"
-              },
-              "authentication": "@parameters('$authentication')"
+              "messageType": "PARTY_ACCOUNT_UPSERT",
+              "partyId": "@triggerOutputs()?['body/hwm_clientref']",
+              "party": {
+                "givenName": "@triggerOutputs()?['body/hwm_firstname']",
+                "familyName": "@{toUpper(triggerOutputs()?['body/hwm_lastname'])}",
+                "birthDate": "@{formatDateTime(triggerOutputs()?['body/hwm_dateofbirth'], 'yyyyMMdd')}",
+                "taxId": "@{toUpper(replace(triggerOutputs()?['body/hwm_ninumber'], ' ', ''))}",
+                "riskClass": "@{if(empty(triggerOutputs()?['body/hwm_riskprofile']), null, sub(triggerOutputs()?['body/hwm_riskprofile'], 712399999))}",
+                "address": {
+                  "line1": "@triggerOutputs()?['body/hwm_addressline1']",
+                  "city": "@triggerOutputs()?['body/hwm_city']",
+                  "postCode": "@{toUpper(triggerOutputs()?['body/hwm_postcode'])}",
+                  "countryIso2": "@{if(equals(triggerOutputs()?['body/hwm_country'], 'United Kingdom'), 'GB', null)}"
+                }
+              }
             },
             "runAfter": {}
+          },
+          "Contract_check_postcode": {
+            "type": "If",
+            "runAfter": {
+              "Build_PARTY_ACCOUNT_UPSERT": [
+                "Succeeded"
+              ]
+            },
+            "expression": {
+              "and": [
+                {
+                  "not": {
+                    "equals": [
+                      "@empty(triggerOutputs()?['body/hwm_postcode'])",
+                      true
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "@empty(triggerOutputs()?['body/hwm_ninumber'])",
+                      true
+                    ]
+                  }
+                }
+              ]
+            },
+            "actions": {
+              "Log_sent_message": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "CreateRecord",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": {
+                    "entityName": "hwm_integrationmessages",
+                    "item/hwm_name": "@{concat('MSG-', formatDateTime(utcNow(), 'yyMMddHHmmss'))}",
+                    "item/hwm_direction": 712400001,
+                    "item/hwm_system": 712400000,
+                    "item/hwm_messagetype": "PARTY_ACCOUNT_UPSERT",
+                    "item/hwm_messagestatus": 712400000,
+                    "item/hwm_processedon": "@utcNow()",
+                    "item/hwm_payload": "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}",
+                    "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/hwm_clientid']})"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                },
+                "runAfter": {}
+              }
+            },
+            "else": {
+              "actions": {
+                "Log_failed_message": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "hwm_integrationmessages",
+                      "item/hwm_name": "@{concat('MSG-', formatDateTime(utcNow(), 'yyMMddHHmmss'))}",
+                      "item/hwm_direction": 712400001,
+                      "item/hwm_system": 712400000,
+                      "item/hwm_messagetype": "PARTY_ACCOUNT_UPSERT",
+                      "item/hwm_messagestatus": 712400002,
+                      "item/hwm_error": "HTTP 422 – party.address.postCode and party.taxId are mandatory (contract v2.3)",
+                      "item/hwm_processedon": "@utcNow()",
+                      "item/hwm_payload": "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}",
+                      "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/hwm_clientid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              }
+            }
           }
         },
         "else": {
-          "actions": {
-            "Log_failed_message": {
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "hwm_integrationmessages",
-                  "item/hwm_name": "@{concat('MSG-', formatDateTime(utcNow(), 'yyMMddHHmmss'))}",
-                  "item/hwm_direction": 712400001,
-                  "item/hwm_system": 712400000,
-                  "item/hwm_messagetype": "PARTY_ACCOUNT_UPSERT",
-                  "item/hwm_messagestatus": 712400002,
-                  "item/hwm_error": "HTTP 422 – party.address.postCode and party.taxId are mandatory (contract v2.3)",
-                  "item/hwm_processedon": "@utcNow()",
-                  "item/hwm_payload": "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}",
-                  "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/hwm_clientid']})"
-                },
-                "authentication": "@parameters('$authentication')"
-              },
-              "runAfter": {}
-            }
-          }
+          "actions": {}
         }
       }
     }

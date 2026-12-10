@@ -53,14 +53,21 @@
 
     const payload = { messageType: 'PARTY_ACCOUNT_UPSERT', partyId: '@' + T('hwm_clientref'), party: { givenName: '@' + T('hwm_firstname'), familyName: "@{toUpper(" + T('hwm_lastname') + ")}", birthDate: "@{formatDateTime(" + T('hwm_dateofbirth') + ", 'yyyyMMdd')}", taxId: "@{toUpper(replace(" + T('hwm_ninumber') + ", ' ', ''))}", riskClass: "@{if(empty(" + T('hwm_riskprofile') + "), null, sub(" + T('hwm_riskprofile') + ", " + (OPT - 1) + "))}", address: { line1: '@' + T('hwm_addressline1'), city: '@' + T('hwm_city'), postCode: "@{toUpper(" + T('hwm_postcode') + ")}", countryIso2: "@{if(equals(" + T('hwm_country') + ", 'United Kingdom'), 'GB', null)}" } } };
     const custody = def(
-      { When_an_active_client_changes: trig(3, 'hwm_client', 'hwm_addressline1,hwm_city,hwm_postcode,hwm_country,hwm_clientstatus', 'hwm_clientstatus eq ' + (OPT + 1)) },
+      { When_a_client_address_or_status_changes: trig(3, 'hwm_client', 'hwm_addressline1,hwm_city,hwm_postcode,hwm_country,hwm_clientstatus') },
       {
+        Client_is_active: {
+          type: 'If', runAfter: {},
+          expression: { equals: ['@' + T('hwm_clientstatus'), OPT + 1] },
+          actions: {
         Build_PARTY_ACCOUNT_UPSERT: { type: 'Compose', inputs: payload, runAfter: {} },
         Contract_check_postcode: {
           type: 'If', runAfter: { Build_PARTY_ACCOUNT_UPSERT: ['Succeeded'] },
           expression: { and: [{ not: { equals: ["@empty(" + T('hwm_postcode') + ")", true] } }, { not: { equals: ["@empty(" + T('hwm_ninumber') + ")", true] } }] },
           actions: { Log_sent_message: act('CreateRecord', { entityName: 'hwm_integrationmessages', 'item/hwm_name': msgName, 'item/hwm_direction': OPT + 1, 'item/hwm_system': OPT, 'item/hwm_messagetype': 'PARTY_ACCOUNT_UPSERT', 'item/hwm_messagestatus': OPT, 'item/hwm_processedon': '@utcNow()', 'item/hwm_payload': "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}", 'item/hwm_ClientId@odata.bind': "/hwm_clients(@{" + T('hwm_clientid') + "})" }) },
           else: { actions: { Log_failed_message: act('CreateRecord', { entityName: 'hwm_integrationmessages', 'item/hwm_name': msgName, 'item/hwm_direction': OPT + 1, 'item/hwm_system': OPT, 'item/hwm_messagetype': 'PARTY_ACCOUNT_UPSERT', 'item/hwm_messagestatus': OPT + 2, 'item/hwm_error': 'HTTP 422 – party.address.postCode and party.taxId are mandatory (contract v2.3)', 'item/hwm_processedon': '@utcNow()', 'item/hwm_payload': "@{string(outputs('Build_PARTY_ACCOUNT_UPSERT'))}", 'item/hwm_ClientId@odata.bind': "/hwm_clients(@{" + T('hwm_clientid') + "})" }) } }
+        }
+          },
+          else: { actions: {} }
         }
       });
 

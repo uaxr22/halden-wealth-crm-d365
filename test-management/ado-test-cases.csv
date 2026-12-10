@@ -1,0 +1,77 @@
+ID,Work Item Type,Title,Test Step,Step Action,Step Expected,Area Path,Assigned To,State,Priority,Tags
+,Test Case,"Mandatory fields enforced on new client form",,,,"Halden\WealthCRM\Onboarding",,Design,1,"Functional; US-101; TC-1001; Automated"
+,,,1,"Open New Client form and save with blank fields","Save blocked; errors on First name, Last name, DOB, Email, NI number, Address, City, Postcode",,,,,
+,Test Case,"Client under 18 is rejected",,,,"Halden\WealthCRM\Onboarding",,Design,1,"Functional; US-101; TC-1002; Automated"
+,,,1,"Enter DOB giving age 17 years 364 days","""Client must be 18 or over"" shown; save blocked",,,,,
+,Test Case,"NI number format validation (boundary set)",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-101; TC-1003; Automated"
+,,,1,"Enter AB123456C","Accepted",,,,,
+,,,2,"Enter GB123456A, AB12345C, AB123456E","Each rejected with format message",,,,,
+,Test Case,"UK postcode validated and normalised",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-101; TC-1004; Automated"
+,,,1,"Enter ""sw34hn""","Accepted and stored as SW3 4HN",,,,,
+,,,2,"Enter ""12345""","Rejected",,,,,
+,Test Case,"Email and UK mobile formats",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-101; TC-1005; Automated"
+,,,1,"Enter a.b@example","Rejected",,,,,
+,,,2,"Enter mobile 07700 900123","Accepted",,,,,
+,,,3,"Enter 0161 496 0000 as mobile","Rejected",,,,,
+,Test Case,"Client reference auto-numbered HPW-nnnnnn",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-101; TC-1006; Automated"
+,,,1,"Create a client","Client ref = highest existing + 1, format HPW-nnnnnn",,,,,
+,Test Case,"PEP hit routes to Enhanced Due Diligence",,,,"Halden\WealthCRM\Onboarding",,Design,1,"SIT; US-102; TC-1010; Automated"
+,,,1,"Receive SCREENING_RESULT with pep=true","KYC status = EDD Required; BPF cannot leave KYC stage",,,,,
+,Test Case,"Sanctions hit is referred, never auto-cleared",,,,"Halden\WealthCRM\Onboarding",,Design,1,"SIT; US-102; TC-1011; Automated"
+,,,1,"Receive SCREENING_RESULT with sanctionsHit=true","KYC status = Referred – Sanctions; compliance case created",,,,,
+,Test Case,"IDV fail rejects the application",,,,"Halden\WealthCRM\Onboarding",,Design,1,"SIT; US-102; TC-1012; Automated"
+,,,1,"Receive idvResult=Fail","KYC status = Rejected",,,,,
+,Test Case,"Proof of address required to pass KYC stage",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-102; TC-1013; Automated"
+,,,1,"KYC Cleared but no proof of address","Stage gate lists ""Proof of address document required""",,,,,
+,Test Case,"Risk score maps to the correct risk profile (boundaries)",,,,"Halden\WealthCRM\Onboarding",,Design,1,"Functional; US-103; TC-1020; Automated"
+,,,1,"Enter 0,20,21,40,41,60,61,80,81,100","Cautious…Adventurous at each band edge",,,,,
+,,,2,"Enter 101 and -1","Rejected",,,,,
+,Test Case,"Suitability stage requires objective, horizon and capacity for loss",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-103; TC-1021; Automated"
+,,,1,"Leave objective blank and advance","Gate blocks with objective message",,,,,
+,Test Case,"Discretionary portfolio blocked for Cautious client",,,,"Halden\WealthCRM\Onboarding",,Design,1,"Functional; US-104; TC-1030; Automated"
+,,,1,"Request DPM for a risk 1 client","Eligibility error: requires Balanced or higher",,,,,
+,Test Case,"Discretionary portfolio minimum £250,000",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-104; TC-1031; Automated"
+,,,1,"Request DPM with £249,999.99","Eligibility error shows minimum",,,,,
+,,,2,"Request with £250,000","Accepted",,,,,
+,Test Case,"ISA only for UK residents",,,,"Halden\WealthCRM\Onboarding",,Design,2,"Functional; US-104; TC-1032; Automated"
+,,,1,"Set country France, request ISA","Eligibility error",,,,,
+,Test Case,"Address change emits CustodyHub update",,,,"Halden\WealthCRM\Client Profile",,Design,2,"Regression; US-105; TC-1040; Automated"
+,,,1,"Change postcode on an active client and save","Outbound PARTY_ACCOUNT_UPSERT logged with new postcode",,,,,
+,Test Case,"ISA subscription cannot exceed £20,000 per tax year",,,,"Halden\WealthCRM\Account Servicing",,Design,1,"Functional; US-106; TC-1050; Automated"
+,,,1,"ISA with £12,500 subscribed; add £7,500","Accepted",,,,,
+,,,2,"Add £7,500.01","Rejected with remaining allowance",,,,,
+,Test Case,"Tax year boundary on 6 April",,,,"Halden\WealthCRM\Account Servicing",,Design,2,"Functional; US-106; TC-1051; Automated"
+,,,1,"Contribution dated 5 April 2026","Tax year 2025/26",,,,,
+,,,2,"Dated 6 April 2026","Tax year 2026/27",,,,,
+,Test Case,"SIPP contributions blocked at age 75+",,,,"Halden\WealthCRM\Account Servicing",,Design,2,"Functional; US-106; TC-1052; Automated"
+,,,1,"Client aged 75 requests SIPP","Eligibility error",,,,,
+,Test Case,"SLA due date by priority",,,,"Halden\WealthCRM\Case Management",,Design,1,"Functional; US-107; TC-1060; Automated"
+,,,1,"Create High case","Due = created + 8h",,,,,
+,,,2,"Normal","+48h",,,,,
+,,,3,"Low","+120h",,,,,
+,Test Case,"Case cannot be resolved without resolution notes",,,,"Halden\WealthCRM\Case Management",,Design,1,"Functional; US-107; TC-1061; Automated"
+,,,1,"Resolve with empty resolution","Blocked with message",,,,,
+,Test Case,"Invalid status transitions blocked",,,,"Halden\WealthCRM\Case Management",,Design,2,"Regression; US-107; TC-1062; Automated"
+,,,1,"Move a New case directly to Resolved","Blocked",,,,,
+,,,2,"Cancelled → In Progress","Blocked",,,,,
+,Test Case,"Complaint SLA is 8 weeks and needs root cause",,,,"Halden\WealthCRM\Case Management",,Design,1,"Functional; US-108; TC-1070; Automated"
+,,,1,"Create complaint","Due = created + 56 days",,,,,
+,,,2,"Resolve without root cause","Blocked",,,,,
+,Test Case,"Outbound payload conforms to CustodyHub contract",,,,"Halden\WealthCRM\Integration",,Design,1,"SIT; US-109; TC-1080; Automated"
+,,,1,"Generate payload for every active client/account","Zero contract violations",,,,,
+,Test Case,"Field mapping: name, DOB, NI, country",,,,"Halden\WealthCRM\Integration",,Design,1,"SIT; US-109; TC-1081; Automated"
+,,,1,"Map Eleanor Ashford","familyName ASHFORD, birthDate 19620314, taxId AB123456C, countryIso2 GB",,,,,
+,Test Case,"Failed message is visible and retryable",,,,"Halden\WealthCRM\Integration",,Design,2,"SIT; US-109; TC-1082; Automated"
+,,,1,"Force HTTP 422 from CustodyHub","Message status Failed with error text; Retry available",,,,,
+,Test Case,"Reconciliation detects value, status and orphan breaks",,,,"Halden\WealthCRM\Integration",,Design,1,"Integration; US-110; TC-1090; Automated"
+,,,1,"Run recon on 2026-12-09 custody file","3 breaks: 1 value, 1 status, 1 missing in CRM",,,,,
+,Test Case,"Pending accounts excluded from reconciliation",,,,"Halden\WealthCRM\Integration",,Design,2,"Integration; US-110; TC-1091; Automated"
+,,,1,"Run recon","Pending accounts are not reported missing in custody",,,,,
+,Test Case,"Total AUM on dashboard equals sum of active account values",,,,"Halden\WealthCRM\Reporting",,Design,2,"Functional; US-111; TC-1100; Automated"
+,,,1,"Compare dashboard AUM with SQL SUM(hwm_value) WHERE statuscode=Active","Values equal to the penny",,,,,
+,Test Case,"Open cases KPI excludes Resolved and Cancelled",,,,"Halden\WealthCRM\Reporting",,Design,3,"Functional; US-111; TC-1101; Automated"
+,,,1,"Compare KPI with count of New/In Progress/On Hold","Equal",,,,,
+,Test Case,"Adviser can see interaction history newest first",,,,"Halden\WealthCRM\Client Profile",,Design,3,"UAT; US-112; TC-1110; Automated"
+,,,1,"Open client, Timeline tab","Interactions sorted newest first",,,,,
+,Test Case,"End-to-end onboarding journey (business user)",,,,"Halden\WealthCRM\Onboarding",,Design,1,"UAT; US-101; TC-1111; Manual"
+,,,1,"Create prospect, complete each BPF stage, activate","Client Active, accounts Pending → Active, custody message Success",,,,,

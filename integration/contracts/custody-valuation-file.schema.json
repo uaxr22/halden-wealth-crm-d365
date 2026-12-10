@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CustodyHub DAILY_VALUATION file (custody → CRM staging)",
+  "type": "array",
+  "items": {
+    "type": "object", "additionalProperties": false,
+    "required": ["accountId", "marketValue", "currency", "status", "valuationDate"],
+    "properties": {
+      "accountId": { "type": "string", "pattern": "^(ISA|SIPP|GIA|DPM|CASH)-\\d{7}$" },
+      "marketValue": { "type": "number", "minimum": 0, "description": "GBP, max 2 decimal places (checked in tests – multipleOf 0.01 is unreliable with binary floats)" },
+      "currency": { "const": "GBP" },
+      "status": { "enum": ["OPEN", "CLOSED"] },
+      "valuationDate": { "type": "string", "format": "date" }
+    }
+  }
+}

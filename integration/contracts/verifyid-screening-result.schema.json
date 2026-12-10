@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VerifyID SCREENING_RESULT callback (KYC provider → CRM)",
+  "type": "object",
+  "required": ["clientRef", "providerReference", "idvResult", "pep", "sanctionsHit", "screenedAt"],
+  "properties": {
+    "clientRef": { "type": "string", "pattern": "^HPW-\\d{6}$" },
+    "providerReference": { "type": "string", "minLength": 6 },
+    "idvResult": { "enum": ["Pass", "Refer", "Fail"] },
+    "pep": { "type": "boolean" },
+    "sanctionsHit": { "type": "boolean" },
+    "highRiskCountry": { "type": "boolean" },
+    "screenedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,74 @@
+# Continuous delivery: main → regression pack → build → GitHub Pages → post-deploy smoke test.
+name: CD – deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  checks: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Regression pack
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build site
+    needs: regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/build-site.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    name: Post-deploy smoke test
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for the new version to be served
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${{ needs.deploy.outputs.url }}version.json" | grep -q "${GITHUB_SHA:0:7}"; then echo "Live"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::Deployed version not visible after 200s"; exit 1
+      - name: Smoke journeys against the live site
+        run: npx playwright test --project=desktop-chrome -g "dashboard|TC-1090|regression pack"
+        env:
+          CI: 'true'
+          BASE_URL: ${{ needs.deploy.outputs.url }}
+      - name: Summary
+        if: always()
+        run: echo "### Deployed ${GITHUB_SHA:0:7} to ${{ needs.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"

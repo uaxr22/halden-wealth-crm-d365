@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://halden.example/contracts/custodyhub-party-account/2.3",
+  "title": "CustodyHub PARTY_ACCOUNT_UPSERT v2.3 (CRM → custody)",
+  "type": "object",
+  "required": ["messageType", "partyId", "party"],
+  "additionalProperties": false,
+  "properties": {
+    "messageType": { "const": "PARTY_ACCOUNT_UPSERT" },
+    "partyId": { "type": "string", "pattern": "^HPW-\\d{6}$" },
+    "party": {
+      "type": "object", "additionalProperties": false,
+      "required": ["givenName", "familyName", "birthDate", "taxId", "address"],
+      "properties": {
+        "givenName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "familyName": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[^a-z]+$" },
+        "birthDate": { "type": "string", "pattern": "^(19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])$" },
+        "taxId": { "type": "string", "pattern": "^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\\d{6}[A-D]$" },
+        "riskClass": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+        "address": {
+          "type": "object", "additionalProperties": false, "required": ["line1", "city", "countryIso2"],
+          "properties": {
+            "line1": { "type": "string", "minLength": 1 }, "city": { "type": "string", "minLength": 1 },
+            "postCode": { "type": "string", "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}$" },
+            "countryIso2": { "type": "string", "pattern": "^[A-Z]{2}$" }
+          }
+        }
+      }
+    },
+    "account": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["accountId", "productCode", "currency", "status"],
+      "properties": {
+        "accountId": { "type": "string", "pattern": "^(ISA|SIPP|GIA|DPM|CASH)-\\d{7}$" },
+        "productCode": { "enum": ["ISA", "SIPP", "GIA", "DPM", "CASH"] },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "status": { "enum": ["OPEN", "CLOSED", "PENDING"] }
+      }
+    }
+  }
+}

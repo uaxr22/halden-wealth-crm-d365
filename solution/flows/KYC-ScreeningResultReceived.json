@@ -1,0 +1,25 @@
+{
+  "name": "KYC – Screening result received",
+  "description": "VerifyID posts the screening result; the flow updates the KYC Screening row, sets the client's KYC status and raises a Compliance case when EDD or sanctions referral is needed.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "triggers": {
+      "When_VerifyID_posts_result": { "type": "Request", "kind": "Http", "inputs": { "schema": { "$ref": "../../integration/contracts/verifyid-screening-result.schema.json" } } }
+    },
+    "actions": {
+      "Find_client": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords" }, "parameters": { "entityName": "contacts", "$filter": "hwm_clientref eq '@{triggerBody()?['clientRef']}'", "$top": 1 } } },
+      "Compute_outcome": {
+        "type": "Compose", "runAfter": { "Find_client": ["Succeeded"] },
+        "inputs": "@if(equals(triggerBody()?['idvResult'],'Fail'),'Rejected',if(triggerBody()?['sanctionsHit'],'Referred – Sanctions',if(or(triggerBody()?['pep'],triggerBody()?['highRiskCountry']),'EDD Required',if(equals(triggerBody()?['idvResult'],'Refer'),'Manual Review','Cleared'))))"
+      },
+      "Update_client_KYC_status": { "type": "OpenApiConnection", "runAfter": { "Compute_outcome": ["Succeeded"] }, "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "UpdateRecord" }, "parameters": { "entityName": "contacts", "recordId": "@first(body('Find_client')?['value'])?['contactid']", "item/hwm_kycstatus": "@outputs('Compute_outcome')" } } },
+      "Needs_compliance_review": {
+        "type": "If", "runAfter": { "Update_client_KYC_status": ["Succeeded"] },
+        "expression": { "or": [{ "equals": ["@outputs('Compute_outcome')", "EDD Required"] }, { "equals": ["@outputs('Compute_outcome')", "Referred – Sanctions"] }] },
+        "actions": { "Create_compliance_case": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord" }, "parameters": { "entityName": "incidents", "item/title": "KYC review – @{outputs('Compute_outcome')}", "item/hwm_category": "KYC Review", "item/prioritycode": "High" } } } }
+      },
+      "Log_integration_message": { "type": "OpenApiConnection", "runAfter": { "Needs_compliance_review": ["Succeeded", "Failed"] }, "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord" }, "parameters": { "entityName": "hwm_integrationmessages", "item/hwm_direction": "IN", "item/hwm_system": "VerifyID KYC", "item/hwm_messagetype": "SCREENING_RESULT", "item/hwm_payload": "@{triggerBody()}", "item/hwm_status": "Success" } } },
+      "Response": { "type": "Response", "runAfter": { "Log_integration_message": ["Succeeded"] }, "inputs": { "statusCode": 202 } }
+    }
+  }
+}

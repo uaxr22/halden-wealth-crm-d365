@@ -1,0 +1,22 @@
+{
+  "name": "Client – Sync to CustodyHub",
+  "description": "On activation or address change, builds the PARTY_ACCOUNT_UPSERT message, sends it to CustodyHub through Azure Service Bus and records the outcome. Retries 3 times with exponential back-off.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "triggers": {
+      "When_client_is_modified": { "type": "OpenApiConnectionWebhook", "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "SubscribeWebhookTrigger" }, "parameters": { "subscriptionRequest/message": 3, "subscriptionRequest/entityname": "contact", "subscriptionRequest/scope": 4, "subscriptionRequest/filteringattributes": "address1_line1,address1_city,address1_postalcode,address1_country,statuscode", "subscriptionRequest/filterexpression": "statuscode eq 1" } } }
+    },
+    "actions": {
+      "List_active_accounts": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords" }, "parameters": { "entityName": "hwm_wealthaccounts", "$filter": "_hwm_clientid_value eq @{triggerOutputs()?['body/contactid']} and statuscode eq 1" } } },
+      "For_each_account": {
+        "type": "Foreach", "foreach": "@body('List_active_accounts')?['value']", "runAfter": { "List_active_accounts": ["Succeeded"] },
+        "actions": {
+          "Build_payload": { "type": "Compose", "inputs": { "messageType": "PARTY_ACCOUNT_UPSERT", "partyId": "@triggerOutputs()?['body/hwm_clientref']", "party": { "givenName": "@triggerOutputs()?['body/firstname']", "familyName": "@toUpper(triggerOutputs()?['body/lastname'])", "birthDate": "@formatDateTime(triggerOutputs()?['body/birthdate'],'yyyyMMdd')", "taxId": "@toUpper(replace(triggerOutputs()?['body/hwm_ninumber'],' ',''))", "riskClass": "@triggerOutputs()?['body/hwm_riskprofile']", "address": { "line1": "@triggerOutputs()?['body/address1_line1']", "city": "@triggerOutputs()?['body/address1_city']", "postCode": "@toUpper(triggerOutputs()?['body/address1_postalcode'])", "countryIso2": "GB" } }, "account": { "accountId": "@items('For_each_account')?['hwm_accountnumber']", "productCode": "@items('For_each_account')?['hwm_productcode']", "currency": "GBP", "status": "OPEN" } } },
+          "Send_to_Service_Bus": { "type": "OpenApiConnection", "runAfter": { "Build_payload": ["Succeeded"] }, "inputs": { "host": { "connectionName": "shared_servicebus", "operationId": "SendMessage" }, "parameters": { "entityName": "custodyhub-party-upsert", "message/ContentData": "@base64(string(outputs('Build_payload')))" } }, "retryPolicy": { "type": "exponential", "count": 3, "interval": "PT10S" } },
+          "Log_success": { "type": "OpenApiConnection", "runAfter": { "Send_to_Service_Bus": ["Succeeded"] }, "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord" }, "parameters": { "entityName": "hwm_integrationmessages", "item/hwm_direction": "OUT", "item/hwm_system": "CustodyHub", "item/hwm_messagetype": "PARTY_ACCOUNT_UPSERT", "item/hwm_payload": "@{outputs('Build_payload')}", "item/hwm_status": "Success" } } },
+          "Log_failure": { "type": "OpenApiConnection", "runAfter": { "Send_to_Service_Bus": ["Failed", "TimedOut"] }, "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "CreateRecord" }, "parameters": { "entityName": "hwm_integrationmessages", "item/hwm_direction": "OUT", "item/hwm_system": "CustodyHub", "item/hwm_status": "Failed", "item/hwm_error": "@{outputs('Send_to_Service_Bus')?['body']}" } } }
+        }
+      }
+    }
+  }
+}

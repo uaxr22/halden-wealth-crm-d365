@@ -1,0 +1,128 @@
+[
+  {
+    "accountId": "ISA-4100344",
+    "marketValue": 186420.55,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "DPM-4100457",
+    "marketValue": 1240300.1,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "CASH-4100570",
+    "marketValue": 54000,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "SIPP-4100683",
+    "marketValue": 640868.5,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "GIA-4100796",
+    "marketValue": 318900.45,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "ISA-4100909",
+    "marketValue": 74210.12,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "GIA-4101022",
+    "marketValue": 96340,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "SIPP-4101135",
+    "marketValue": 912004.33,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "CASH-4101248",
+    "marketValue": 120500,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "DPM-4101361",
+    "marketValue": 3480120.75,
+    "currency": "GBP",
+    "status": "CLOSED",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "ISA-4101474",
+    "marketValue": 210004.6,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "ISA-4101587",
+    "marketValue": 58004.2,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "SIPP-4101700",
+    "marketValue": 140220.8,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "GIA-4101813",
+    "marketValue": 402118,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "CASH-4101926",
+    "marketValue": 88000,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "DPM-4102152",
+    "marketValue": 2104550.2,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "SIPP-4102265",
+    "marketValue": 0,
+    "currency": "GBP",
+    "status": "CLOSED",
+    "valuationDate": "2026-12-09"
+  },
+  {
+    "accountId": "GIA-4199990",
+    "marketValue": 15230,
+    "currency": "GBP",
+    "status": "OPEN",
+    "valuationDate": "2026-12-09"
+  }
+]

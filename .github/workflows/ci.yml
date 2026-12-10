@@ -1,0 +1,112 @@
+# Continuous integration: every push and pull request runs the full regression pack.
+# Also called by deploy.yml so nothing reaches GitHub Pages without passing it.
+name: CI – regression pack
+
+on:
+  push:
+    branches-ignore: [main]   # main is covered by deploy.yml, which calls this workflow
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Lint & solution checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: JSON files parse (Dataverse schema, flows, contracts)
+        run: |
+          for f in $(git ls-files '*.json'); do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=$f::invalid JSON"; exit 1; }; done
+      - name: JavaScript syntax
+        run: for f in app/assets/*.js app/data/qa.js scripts/*.js; do node --check "$f"; done
+      - name: Seed data and SQL seed are up to date
+        run: |
+          npm run seed
+          git diff --exit-code -- app/data sql/02_seed.sql integration/samples || { echo "::error::Run 'npm run seed' and commit the result"; exit 1; }
+      - name: Azure DevOps test-case export is up to date
+        run: |
+          npm run ado:csv
+          git diff --exit-code -- test-management/ado-test-cases.csv || { echo "::error::Run 'npm run ado:csv' and commit the result"; exit 1; }
+
+  unit-and-integration:
+    name: Rules, regression pack & SIT contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: mkdir -p test-results
+      - name: Unit tests + automated regression cases
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/unit-junit.xml tests/unit/*.test.js
+      - name: Integration contract tests (SIT)
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/integration-junit.xml tests/integration/*.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: junit-node, path: test-results/ }
+
+  sql-validation:
+    name: SQL reconciliation & data integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: SQLite version (FULL OUTER JOIN needs >= 3.39)
+        run: python -c "import sqlite3; print(sqlite3.sqlite_version)"
+      - run: python -m unittest discover -s tests/sql -v
+
+  e2e:
+    name: Playwright UI journeys
+    needs: [unit-and-integration]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env: { CI: 'true' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  summary:
+    name: Test summary
+    needs: [static-checks, unit-and-integration, sql-validation, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write job summary
+        run: |
+          {
+            echo "## Halden Wealth CRM – regression pack"
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Lint & solution checks | ${{ needs.static-checks.result }} |"
+            echo "| Rules, regression pack & SIT contracts | ${{ needs.unit-and-integration.result }} |"
+            echo "| SQL reconciliation & data integrity | ${{ needs.sql-validation.result }} |"
+            echo "| Playwright UI journeys | ${{ needs.e2e.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail if any stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

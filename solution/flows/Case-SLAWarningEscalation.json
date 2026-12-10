@@ -1,0 +1,17 @@
+{
+  "name": "Case – SLA warning and escalation",
+  "description": "Runs every 15 minutes. Open cases past 80% of their SLA get a Teams alert to the owner; breached cases are escalated to the team manager and flagged on the Power BI report.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "triggers": { "Every_15_minutes": { "type": "Recurrence", "recurrence": { "frequency": "Minute", "interval": 15 } } },
+    "actions": {
+      "List_open_cases_at_risk": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_commondataserviceforapps", "operationId": "ListRecords" }, "parameters": { "entityName": "slakpiinstances", "$filter": "status eq 0 and warningtime le @{utcNow()}" } } },
+      "For_each_case": { "type": "Foreach", "foreach": "@body('List_open_cases_at_risk')?['value']", "runAfter": { "List_open_cases_at_risk": ["Succeeded"] },
+        "actions": {
+          "Breached": { "type": "If", "expression": { "less": ["@items('For_each_case')?['failuretime']", "@utcNow()"] },
+            "actions": { "Escalate_to_manager": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_teams", "operationId": "PostMessageToConversation" }, "parameters": { "poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": "@{items('For_each_case')?['_ownerid_value@OData.Community.Display.V1.FormattedValue']}", "body/messageBody": "SLA BREACHED: case @{items('For_each_case')?['_regarding_value']}" } } } },
+            "else": { "actions": { "Warn_owner": { "type": "OpenApiConnection", "inputs": { "host": { "connectionName": "shared_teams", "operationId": "PostMessageToConversation" }, "parameters": { "poster": "Flow bot", "location": "Chat with Flow bot", "body/messageBody": "SLA at risk: case @{items('For_each_case')?['_regarding_value']}" } } } } } }
+        } }
+    }
+  }
+}

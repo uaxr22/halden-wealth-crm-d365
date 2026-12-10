@@ -1,0 +1,33 @@
+// Power BI – "Wealth Overview" report on the Dataverse semantic model
+// Each measure has a matching back-end check in sql/05_reporting_checks.sql
+
+Total AUM =
+CALCULATE ( SUM ( hwm_wealthaccount[hwm_value] ), hwm_wealthaccount[statuscode] = "Active" )   // BUG-4533: status filter added
+
+Active Clients =
+CALCULATE ( DISTINCTCOUNT ( contact[contactid] ), contact[statuscode] = "Active" )
+
+Clients In Onboarding =
+CALCULATE ( DISTINCTCOUNT ( contact[contactid] ), contact[statuscode] = "Onboarding" )
+
+Open Cases =
+CALCULATE ( COUNTROWS ( incident ), incident[statuscode] IN { "New", "In Progress", "On Hold" } )
+
+SLA Breached Cases =
+CALCULATE ( [Open Cases], slakpiinstance[status] = "Noncompliant" )
+
+SLA Compliance % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( slakpiinstance ), slakpiinstance[status] = "Succeeded" ),
+    CALCULATE ( COUNTROWS ( slakpiinstance ), slakpiinstance[status] IN { "Succeeded", "Noncompliant" } )
+)
+
+Average AUM per Client = DIVIDE ( [Total AUM], [Active Clients] )
+
+ISA Allowance Used % =
+DIVIDE (
+    CALCULATE ( SUM ( hwm_wealthaccount[hwm_subscribedytd] ), hwm_wealthaccount[hwm_product] = "Stocks & Shares ISA" ),
+    20000 * CALCULATE ( COUNTROWS ( hwm_wealthaccount ), hwm_wealthaccount[hwm_product] = "Stocks & Shares ISA", hwm_wealthaccount[statuscode] = "Active" )
+)
+
+Recon Breaks = COUNTROWS ( FILTER ( vw_recon_result, vw_recon_result[recon_result] <> "Matched" ) )

@@ -1,0 +1,74 @@
+{
+  "solution": { "uniqueName": "HaldenWealthCRM", "version": "1.4.0.0", "publisher": { "uniqueName": "haldenwealth", "prefix": "hwm", "optionValuePrefix": 71240 } },
+  "tables": [
+    {
+      "logicalName": "contact", "displayName": "Client", "type": "Standard (extended)",
+      "columns": [
+        { "name": "firstname", "type": "Text(50)", "required": "ApplicationRequired" },
+        { "name": "lastname", "type": "Text(50)", "required": "ApplicationRequired" },
+        { "name": "birthdate", "type": "DateOnly", "required": "ApplicationRequired", "rule": "BR-02 age >= 18" },
+        { "name": "emailaddress1", "type": "Email", "required": "ApplicationRequired" },
+        { "name": "mobilephone", "type": "Phone", "rule": "BR-04 UK mobile format" },
+        { "name": "hwm_clientref", "type": "Autonumber HPW-{SEQNUM:6}", "required": "SystemRequired" },
+        { "name": "hwm_ninumber", "type": "Text(9)", "required": "ApplicationRequired", "rule": "BR-03 NI format, duplicate detection rule DDR-01" },
+        { "name": "address1_line1", "type": "Text(250)", "required": "ApplicationRequired" },
+        { "name": "address1_city", "type": "Text(80)", "required": "ApplicationRequired" },
+        { "name": "address1_postalcode", "type": "Text(10)", "required": "BR-05 required when country = United Kingdom" },
+        { "name": "hwm_riskscore", "type": "WholeNumber(0-100)" },
+        { "name": "hwm_riskprofile", "type": "Choice", "options": { "1": "Cautious", "2": "Moderately Cautious", "3": "Balanced", "4": "Growth", "5": "Adventurous" }, "rule": "BR-06 calculated from score" },
+        { "name": "hwm_objective", "type": "Choice", "options": ["Growth", "Income", "Capital preservation", "Balanced growth and income"] },
+        { "name": "hwm_timehorizon", "type": "Choice", "options": ["Under 3 years", "3–5 years", "5–10 years", "10+ years"] },
+        { "name": "hwm_capacityforloss", "type": "Choice", "options": ["Low", "Medium", "High"] },
+        { "name": "hwm_kycstatus", "type": "Choice", "options": ["Pending", "Cleared", "Cleared (EDD)", "EDD Required", "Manual Review", "Referred – Sanctions", "Rejected"] },
+        { "name": "hwm_segment", "type": "Choice", "options": ["Mass Affluent", "High Net Worth", "Ultra High Net Worth"] },
+        { "name": "hwm_vulnerable", "type": "Yes/No", "rule": "Column security profile: Vulnerability Data" },
+        { "name": "hwm_adviserid", "type": "Lookup(systemuser)", "required": "ApplicationRequired" }
+      ],
+      "auditing": true, "businessProcessFlow": "hwm_clientonboarding"
+    },
+    {
+      "logicalName": "hwm_kycscreening", "displayName": "KYC Screening", "type": "Custom",
+      "columns": [
+        { "name": "hwm_clientid", "type": "Lookup(contact)", "required": "SystemRequired" },
+        { "name": "hwm_idvresult", "type": "Choice", "options": ["Pass", "Refer", "Fail"] },
+        { "name": "hwm_pep", "type": "Yes/No" }, { "name": "hwm_sanctionshit", "type": "Yes/No" },
+        { "name": "hwm_highriskcountry", "type": "Yes/No" }, { "name": "hwm_eddapproved", "type": "Yes/No", "rule": "Editable by Compliance role only" },
+        { "name": "hwm_proofofaddress", "type": "Yes/No" }, { "name": "hwm_providerreference", "type": "Text(40)" }
+      ]
+    },
+    {
+      "logicalName": "hwm_wealthaccount", "displayName": "Wealth Account", "type": "Custom",
+      "columns": [
+        { "name": "hwm_accountnumber", "type": "Autonumber {PRODUCT}-{SEQNUM:7}", "required": "SystemRequired" },
+        { "name": "hwm_clientid", "type": "Lookup(contact)", "required": "ApplicationRequired" },
+        { "name": "hwm_product", "type": "Choice", "options": ["Stocks & Shares ISA", "SIPP", "General Investment Account", "Discretionary Portfolio", "Cash Account"], "rule": "BR-08..BR-11 eligibility" },
+        { "name": "hwm_value", "type": "Currency(GBP)" },
+        { "name": "hwm_subscribedytd", "type": "Currency(GBP)", "rule": "BR-12 annual allowance" },
+        { "name": "statuscode", "type": "Status", "options": ["Pending", "Active", "Closed"] }
+      ]
+    },
+    {
+      "logicalName": "incident", "displayName": "Case", "type": "Standard (extended)",
+      "columns": [
+        { "name": "title", "type": "Text(200)", "required": "ApplicationRequired" },
+        { "name": "customerid", "type": "Customer", "required": "ApplicationRequired" },
+        { "name": "hwm_category", "type": "Choice", "options": ["Account Servicing", "Service Request", "Complaint", "KYC Review", "Vulnerable Client"] },
+        { "name": "prioritycode", "type": "Choice", "options": ["High", "Normal", "Low"] },
+        { "name": "hwm_resolution", "type": "Multiline(4000)", "rule": "BR-14 required to resolve" },
+        { "name": "hwm_rootcause", "type": "Choice", "rule": "BR-15 required to resolve a complaint" }
+      ],
+      "sla": "SLA-01 Wealth Service (High 8h, Normal 48h, Low 120h); SLA-02 Complaints (56 days, no pause)"
+    },
+    {
+      "logicalName": "hwm_integrationmessage", "displayName": "Integration Message", "type": "Custom",
+      "columns": [
+        { "name": "hwm_direction", "type": "Choice", "options": ["IN", "OUT"] },
+        { "name": "hwm_system", "type": "Choice", "options": ["CustodyHub", "VerifyID KYC", "DocuVault", "Finance GL"] },
+        { "name": "hwm_messagetype", "type": "Text(50)" }, { "name": "hwm_payload", "type": "Multiline(1048576)" },
+        { "name": "hwm_status", "type": "Choice", "options": ["Success", "Retrying", "Failed"] },
+        { "name": "hwm_attempts", "type": "WholeNumber" }, { "name": "hwm_error", "type": "Multiline(4000)" }
+      ]
+    }
+  ],
+  "securityRoles": ["Wealth Adviser", "Client Services", "Compliance Officer", "Wealth Manager (read all)", "QA Tester (SIT/UAT only)", "Integration Service Principal"]
+}

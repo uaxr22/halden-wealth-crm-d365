@@ -1,0 +1,18 @@
+// Measures as deployed to the "Halden Wealth CRM" semantic model (Power BI service, My workspace, 10 Dec 2026)
+// Source: Dataverse connector (Import) on orgf2905a5a.crm17.dynamics.com – tables hwm_client, hwm_wealthaccount,
+// hwm_wealthcase, hwm_kycscreening, hwm_integrationmessage. Relationships came from Dataverse (child[hwm_clientid] *→1 hwm_client).
+// Added through DAX query view → "Update model with changes". Verified against source data: see docs/dynamics365.md.
+DEFINE
+    MEASURE hwm_wealthaccount[Total AUM] = CALCULATE(SUM(hwm_wealthaccount[hwm_value]), hwm_wealthaccount[hwm_accountstatusname] = "Active")
+    MEASURE hwm_wealthaccount[Average AUM per Client] = DIVIDE([Total AUM], [Active Clients])
+    MEASURE hwm_wealthaccount[ISA Allowance Used %] = DIVIDE(CALCULATE(SUM(hwm_wealthaccount[hwm_subscribedytd]), hwm_wealthaccount[hwm_productname] = "Stocks & Shares ISA", hwm_wealthaccount[hwm_accountstatusname] = "Active"), 20000 * CALCULATE(COUNTROWS(hwm_wealthaccount), hwm_wealthaccount[hwm_productname] = "Stocks & Shares ISA", hwm_wealthaccount[hwm_accountstatusname] = "Active"))
+    MEASURE hwm_client[Active Clients] = CALCULATE(COUNTROWS(hwm_client), hwm_client[hwm_clientstatusname] = "Active")
+    MEASURE hwm_client[Clients In Onboarding] = CALCULATE(COUNTROWS(hwm_client), hwm_client[hwm_clientstatusname] = "Onboarding")
+    MEASURE hwm_wealthcase[Open Cases] = CALCULATE(COUNTROWS(hwm_wealthcase), hwm_wealthcase[hwm_casestatusname] IN {"New", "In Progress", "On Hold"})
+    MEASURE hwm_wealthcase[SLA Escalated Cases] = CALCULATE([Open Cases], hwm_wealthcase[hwm_escalatedname] = "Yes")
+    MEASURE hwm_integrationmessage[Interface Failures] = CALCULATE(COUNTROWS(hwm_integrationmessage), hwm_integrationmessage[hwm_messagestatusname] <> "Success")
+
+// Reconciliation query used for testing (expected values from app/data/seed.json + flow activity)
+EVALUATE
+    ROW("Total AUM", [Total AUM], "Active Clients", [Active Clients], "Onboarding", [Clients In Onboarding], "Open Cases", [Open Cases], "SLA Escalated", [SLA Escalated Cases], "Interface Failures", [Interface Failures], "Avg AUM per Client", [Average AUM per Client], "ISA Used %", [ISA Allowance Used %])
+// Result 10 Dec 2026: 10127813 | 8 | 4 | 8 | 6 | 2 | 1265976.63 | 0.91  – all equal to source

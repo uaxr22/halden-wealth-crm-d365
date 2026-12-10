@@ -44,6 +44,16 @@ The CRM is built as a real Dynamics 365 / Dataverse solution in the **NorthstarD
 - **From GitHub Actions:** run *Dataverse – provision Halden Wealth CRM* (`dataverse-provision.yml`). Needs secrets `PP_APP_ID`, `PP_CLIENT_SECRET`, `PP_TENANT_ID` for an app registration added as an application user in the environment.
 - **Locally:** `DATAVERSE_URL=… TENANT_ID=… CLIENT_ID=… CLIENT_SECRET=… node dataverse/run.js`
 
+## Power BI report
+| | |
+|---|---|
+| Report | **Halden Wealth Overview** – Power BI service, My workspace (artrosiji@ron412.onmicrosoft.com, Fabric trial) |
+| Semantic model | **Halden Wealth CRM** – Dataverse connector, Import mode, 5 `hwm_` tables; relationships from Dataverse |
+| Measures | 8, in `powerbi/measures-deployed.dax` (Total AUM, Average AUM per Client, ISA Allowance Used %, Active Clients, Clients In Onboarding, Open Cases, SLA Escalated Cases, Interface Failures) |
+| Page | KPI card row (6 measures) · AUM by product (bar) · Open cases by category (bar) · AUM by risk profile (column, via Client relationship) · Onboarding pipeline (funnel) |
+| Tested | DAX query: AUM 10,127,813 · 8 active · 4 onboarding · 8 open · 6 escalated · 2 failures · avg 1,265,976.63 · ISA 91% – all equal to source data |
+| Refresh | Import model: set a scheduled refresh (semantic model › Settings › Refreshed) to pick up new CRM data |
+
 ## Still to do
-- **Power BI report:** the account has no Power BI licence yet. `powerbi/measures.dax` and `powerbi/report-spec.md` define it; the in-app Wealth Overview dashboard covers the same figures in the meantime.
+- Friendlier field names in the Power BI model (e.g. `hwm_productname` → Product) and a £ format string on Total AUM.
 - **App registration:** needed for the GitHub Actions workflows that re-provision (`dataverse-provision.yml`) and export/promote the solution (`power-platform-alm.yml`).

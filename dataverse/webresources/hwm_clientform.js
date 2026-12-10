@@ -25,6 +25,11 @@ var HWMClientForm = (function () {
       var a = attr(fc, FIELDS[k]);
       if (a) a.addOnChange(function () { var c = fc.getControl(FIELDS[k]); if (c) c.clearNotification('hwm_' + k); fc.ui.clearFormNotification('hwm_validation'); });
     });
+    // Business process flow gates (Client Onboarding BPF)
+    if (fc.data && fc.data.process) {
+      fc.data.process.addOnPreStageChange(onPreStageChange);
+      fc.data.process.addOnStageChange(onStageChange);
+    }
     var lock = ['hwm_riskprofile', 'hwm_clientref'];
     lock.forEach(function (n) { var c = fc.getControl(n); if (c) c.setDisabled(true); });
   }
@@ -54,5 +59,38 @@ var HWMClientForm = (function () {
       ec.getEventArgs().preventDefault();
     }
   }
-  return { onLoad: onLoad, onRiskScore: onRiskScore, onSave: onSave };
+  var STAGES = ['Identify', 'KYC & AML', 'Suitability', 'Account Opening', 'Activate'];
+  var KYC = ['Pending', 'Cleared', 'Cleared (EDD)', 'EDD Required', 'Manual Review', 'Referred – Sanctions', 'Rejected'];
+
+  // BPF-01: block "Next stage" until the stage's business rules pass (not just "field has a value")
+  function onPreStageChange(ec) {
+    var fc = ec.getFormContext(), args = ec.getEventArgs();
+    if (args.getDirection() !== 'Next') return;
+    var stage = fc.data.process.getActiveStage().getName();
+    var msg = null;
+    if (stage === 'Identify') {
+      var rec = {}; Object.keys(FIELDS).forEach(function (k) { rec[k] = val(fc, FIELDS[k]); });
+      rec.dateOfBirth = ymd(rec.dateOfBirth); rec.country = rec.country || 'United Kingdom';
+      var v = HWM.validateClient(rec); if (!v.valid) msg = 'Identify: ' + Object.values(v.errors)[0];
+    } else if (stage === 'KYC & AML') {
+      var k = val(fc, 'hwm_kycstatus'), kyc = k == null ? 'Pending' : KYC[k - OPT];
+      if (!/^Cleared/.test(kyc)) msg = 'KYC & AML: KYC outcome must be Cleared before suitability (currently ' + kyc + ')';
+    } else if (stage === 'Suitability') {
+      if (!HWM.riskProfileFromScore(val(fc, 'hwm_riskscore'))) msg = 'Suitability: attitude-to-risk score (0–100) is required';
+    }
+    fc.ui.clearFormNotification('hwm_bpf');
+    if (msg) { args.preventDefault(); fc.ui.setFormNotification(msg, 'ERROR', 'hwm_bpf'); }
+  }
+
+  // keep the Onboarding stage / Client status columns in step with the process bar
+  function onStageChange(ec) {
+    var fc = ec.getFormContext();
+    var i = STAGES.indexOf(fc.data.process.getActiveStage().getName());
+    if (i < 0) return;
+    attr(fc, 'hwm_onboardingstage').setValue(OPT + i);
+    if (STAGES[i] === 'Activate') attr(fc, 'hwm_clientstatus').setValue(OPT + 1);
+    fc.ui.clearFormNotification('hwm_bpf');
+    fc.data.save();
+  }
+  return { onLoad: onLoad, onRiskScore: onRiskScore, onSave: onSave, onPreStageChange: onPreStageChange, onStageChange: onStageChange };
 })();

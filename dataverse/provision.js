@@ -286,8 +286,19 @@
       let sm = (await api('GET', "sitemaps?$select=sitemapid&$filter=sitemapnameunique eq 'hwm_HaldenWealthCRM'")).value[0];
       if (sm) await api('PATCH', 'sitemaps(' + sm.sitemapid + ')', { sitemapxml: xml });
       else sm = await api('POST', 'sitemaps', { sitemapname: 'Halden Wealth CRM', sitemapnameunique: 'hwm_HaldenWealthCRM', sitemapxml: xml, isappaware: true });
-      let app = (await api('GET', "appmodules?$select=appmoduleid&$filter=uniquename eq 'hwm_HaldenWealthCRM'")).value[0];
-      if (!app) app = await api('POST', 'appmodules', { name: 'Halden Wealth CRM', uniquename: 'hwm_HaldenWealthCRM', description: 'Wealth management CRM for Halden Private Wealth (fictitious)', webresourceid: APP_ICON, clienttype: 4, navigationtype: 0, formfactor: 1 });
+      // unpublished apps are only visible through RetrieveUnpublishedMultiple
+      const findApp = async () => {
+        const f = "?$select=appmoduleid&$filter=uniquename eq 'hwm_HaldenWealthCRM'";
+        let q = { value: [] };
+        try { q = await api('GET', 'appmodules/Microsoft.Dynamics.CRM.RetrieveUnpublishedMultiple()' + f); } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+        if (!q.value.length) q = await api('GET', 'appmodules' + f);
+        return q.value[0];
+      };
+      let app = await findApp();
+      if (!app) {
+        await api('POST', 'appmodules', { name: 'Halden Wealth CRM', uniquename: 'hwm_HaldenWealthCRM', description: 'Wealth management CRM for Halden Private Wealth (fictitious)', webresourceid: APP_ICON, clienttype: 4, navigationtype: 0, formfactor: 1 }, { Prefer: 'return=minimal' });
+        app = await findApp();
+      }
       const comps = [{ '@odata.type': 'Microsoft.Dynamics.CRM.sitemap', sitemapid: sm.sitemapid }].concat(TABLES.map(t => ({ '@odata.type': 'Microsoft.Dynamics.CRM.entity', entityid: meta[t.name].MetadataId })));
       await api('POST', 'AddAppComponents', { AppId: app.appmoduleid, Components: comps });
       try { const v = await api('GET', 'ValidateApp(AppModuleId=' + app.appmoduleid + ')'); log('   validation: ' + JSON.stringify(v.AppValidationResponse && v.AppValidationResponse.ValidationSuccess)); } catch (e) { log('   validation call: ' + e.message); }

@@ -51,7 +51,7 @@
         }
       });
 
-    const payload = { messageType: 'PARTY_ACCOUNT_UPSERT', partyId: '@' + T('hwm_clientref'), party: { givenName: '@' + T('hwm_firstname'), familyName: "@{toUpper(" + T('hwm_lastname') + ")}", birthDate: "@{formatDateTime(" + T('hwm_dateofbirth') + ", 'yyyyMMdd')}", taxId: "@{toUpper(replace(" + T('hwm_ninumber') + ", ' ', ''))}", riskClass: "@{if(empty(" + T('hwm_riskprofile') + "), null, sub(" + T('hwm_riskprofile') + ", " + (OPT - 1) + "))}", address: { line1: '@' + T('hwm_addressline1'), city: '@' + T('hwm_city'), postCode: "@{toUpper(" + T('hwm_postcode') + ")}", countryIso2: "@{if(equals(" + T('hwm_country') + ", 'United Kingdom'), 'GB', null)}" } } };
+    const payload = { messageType: 'PARTY_ACCOUNT_UPSERT', partyId: '@' + T('hwm_clientref'), party: { givenName: '@' + T('hwm_firstname'), familyName: "@{toUpper(" + T('hwm_lastname') + ")}", birthDate: "@{formatDateTime(" + T('hwm_dateofbirth') + ", 'yyyyMMdd')}", taxId: "@{toUpper(replace(" + T('hwm_ninumber') + ", ' ', ''))}", riskClass: "@if(equals(" + T('hwm_riskprofile') + ", null), null, sub(" + T('hwm_riskprofile') + ", " + (OPT - 1) + "))", address: { line1: '@' + T('hwm_addressline1'), city: '@' + T('hwm_city'), postCode: "@{toUpper(" + T('hwm_postcode') + ")}", countryIso2: "@{if(equals(" + T('hwm_country') + ", 'United Kingdom'), 'GB', null)}" } } };
     const custody = def(
       { When_a_client_address_or_status_changes: trig(3, 'hwm_client', 'hwm_addressline1,hwm_city,hwm_postcode,hwm_country,hwm_clientstatus') },
       {

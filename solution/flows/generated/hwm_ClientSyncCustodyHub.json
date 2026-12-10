@@ -54,7 +54,7 @@
                 "familyName": "@{toUpper(triggerOutputs()?['body/hwm_lastname'])}",
                 "birthDate": "@{formatDateTime(triggerOutputs()?['body/hwm_dateofbirth'], 'yyyyMMdd')}",
                 "taxId": "@{toUpper(replace(triggerOutputs()?['body/hwm_ninumber'], ' ', ''))}",
-                "riskClass": "@{if(empty(triggerOutputs()?['body/hwm_riskprofile']), null, sub(triggerOutputs()?['body/hwm_riskprofile'], 712399999))}",
+                "riskClass": "@if(equals(triggerOutputs()?['body/hwm_riskprofile'], null), null, sub(triggerOutputs()?['body/hwm_riskprofile'], 712399999))",
                 "address": {
                   "line1": "@triggerOutputs()?['body/hwm_addressline1']",
                   "city": "@triggerOutputs()?['body/hwm_city']",

@@ -79,7 +79,7 @@
     { name: 'wealthcase', label: 'Wealth Case', plural: 'Wealth Cases', desc: 'Client service request or complaint with SLA', primary: ['Title', 200], cols: [
       A.text('caseref', 'Case ref', { max: 12, auto: 'CAS-{SEQNUM:5}' }),
       A.pick('category', 'Category', CH.category, { req: 1 }), A.pick('priority', 'Priority', CH.priority, { req: 1 }), A.pick('casestatus', 'Case status', CH.caseStatus),
-      A.datetime('sladue', 'Resolve by (SLA)'), A.memo('resolution', 'Resolution notes'), A.text('rootcause', 'Root cause', { max: 100 }), A.datetime('resolvedon', 'Resolved on')
+      A.datetime('sladue', 'Resolve by (SLA)'), A.bool('escalated', 'SLA escalated', { desc: 'Set by flow HWM – Case SLA escalation' }), A.memo('resolution', 'Resolution notes'), A.text('rootcause', 'Root cause', { max: 100 }), A.datetime('resolvedon', 'Resolved on')
     ] },
     { name: 'kycscreening', label: 'KYC Screening', plural: 'KYC Screenings', desc: 'VerifyID identity and AML screening result', primary: ['Provider reference', 40], cols: [
       A.pick('idvresult', 'Identity verification', CH.idv), A.bool('pep', 'Politically exposed person'), A.bool('sanctionshit', 'Sanctions match'),
@@ -88,7 +88,7 @@
     ] },
     { name: 'integrationmessage', label: 'Integration Message', plural: 'Integration Messages', desc: 'Interface message log (CustodyHub, VerifyID, DocuVault, Finance GL)', primary: ['Message ID', 20], cols: [
       A.pick('direction', 'Direction', CH.direction), A.pick('system', 'System', CH.system), A.text('messagetype', 'Message type', { max: 50 }),
-      A.pick('messagestatus', 'Status', CH.msgStatus), A.memo('error', 'Error detail'), A.datetime('processedon', 'Processed on')
+      A.pick('messagestatus', 'Status', CH.msgStatus), A.memo('error', 'Error detail'), A.memo('payload', 'Payload'), A.datetime('processedon', 'Processed on')
     ] },
     { name: 'clientinteraction', label: 'Client Interaction', plural: 'Client Interactions', desc: 'Calls, meetings, emails and reviews with a client', primary: ['Subject', 200], cols: [
       A.pick('interactiontype', 'Interaction type', CH.interaction), A.datetime('interactionon', 'Date')
@@ -186,7 +186,7 @@
     const VIEWS = {
       client: [['hwm_name', 200], ['hwm_clientref', 110], ['hwm_segment', 150], ['hwm_riskprofile', 140], ['hwm_kycstatus', 130], ['hwm_clientstatus', 110], ['hwm_onboardingstage', 140], ['hwm_adviser', 140]],
       wealthaccount: [['hwm_name', 140], ['hwm_clientid', 180], ['hwm_product', 190], ['hwm_accountstatus', 120], ['hwm_value', 130], ['hwm_subscribedytd', 150]],
-      wealthcase: [['hwm_caseref', 100], ['hwm_name', 260], ['hwm_clientid', 160], ['hwm_category', 140], ['hwm_priority', 90], ['hwm_casestatus', 110], ['hwm_sladue', 150]],
+      wealthcase: [['hwm_caseref', 100], ['hwm_name', 260], ['hwm_clientid', 160], ['hwm_category', 140], ['hwm_priority', 90], ['hwm_casestatus', 110], ['hwm_sladue', 150], ['hwm_escalated', 90]],
       kycscreening: [['hwm_name', 160], ['hwm_clientid', 180], ['hwm_idvresult', 120], ['hwm_pep', 80], ['hwm_sanctionshit', 90], ['hwm_outcome', 150]],
       integrationmessage: [['hwm_name', 120], ['hwm_direction', 70], ['hwm_system', 120], ['hwm_messagetype', 180], ['hwm_clientid', 160], ['hwm_messagestatus', 90], ['hwm_processedon', 150], ['hwm_error', 260]],
       clientinteraction: [['hwm_interactionon', 140], ['hwm_interactiontype', 120], ['hwm_name', 260], ['hwm_clientid', 180]]
@@ -251,11 +251,11 @@
       wealthaccount: () => '<form><tabs>' + tab('general', 'General', [[section('Account', fl([['hwm_name', 'Account number'], ['hwm_clientid', 'Client'], ['hwm_product', 'Product'], ['hwm_accountstatus', 'Account status'], ['hwm_openedon', 'Opened on']]))], [section('Values', fl([['hwm_value', 'Value'], ['hwm_subscribedytd', 'Subscribed this tax year']]))]]) + '</tabs></form>',
       wealthcase: () => '<form><tabs>' + tab('general', 'General', [
           [section('Case', fl([['hwm_name', 'Title'], ['hwm_clientid', 'Client'], ['hwm_category', 'Category'], ['hwm_priority', 'Priority'], ['hwm_casestatus', 'Case status']]))],
-          [section('SLA & resolution', fl([['hwm_sladue', 'Resolve by (SLA)'], ['hwm_resolution', 'Resolution notes'], ['hwm_rootcause', 'Root cause'], ['hwm_resolvedon', 'Resolved on']]))]]) + '</tabs>' +
+          [section('SLA & resolution', fl([['hwm_sladue', 'Resolve by (SLA)'], ['hwm_escalated', 'SLA escalated'], ['hwm_resolution', 'Resolution notes'], ['hwm_rootcause', 'Root cause'], ['hwm_resolvedon', 'Resolved on']]))]]) + '</tabs>' +
         header([['hwm_caseref', 'Case ref'], ['hwm_casestatus', 'Status'], ['hwm_priority', 'Priority'], ['hwm_sladue', 'Resolve by']]) +
         lib(['hwm_/rules.js', 'hwm_/caseform.js']) + '<events>' + ev('onload', 'HWMCaseForm.onLoad', 'hwm_/caseform.js') + ev('onsave', 'HWMCaseForm.onSave', 'hwm_/caseform.js') + ev('onchange', 'HWMCaseForm.onChange', 'hwm_/caseform.js', 'hwm_priority') + ev('onchange', 'HWMCaseForm.onChange', 'hwm_/caseform.js', 'hwm_category') + '</events></form>',
       kycscreening: () => '<form><tabs>' + tab('general', 'General', [[section('Screening', fl([['hwm_name', 'Provider reference'], ['hwm_clientid', 'Client'], ['hwm_idvresult', 'Identity verification'], ['hwm_outcome', 'Outcome']]))], [section('Flags', fl([['hwm_pep', 'Politically exposed person'], ['hwm_sanctionshit', 'Sanctions match'], ['hwm_highriskcountry', 'High-risk country link'], ['hwm_eddapproved', 'EDD approved by Compliance'], ['hwm_proofofaddress', 'Proof of address received']]))]]) + '</tabs></form>',
-      integrationmessage: () => '<form><tabs>' + tab('general', 'General', [[section('Message', fl([['hwm_name', 'Message ID'], ['hwm_direction', 'Direction'], ['hwm_system', 'System'], ['hwm_messagetype', 'Message type'], ['hwm_clientid', 'Client']]))], [section('Processing', fl([['hwm_messagestatus', 'Status'], ['hwm_processedon', 'Processed on'], ['hwm_error', 'Error detail']]))]]) + '</tabs></form>',
+      integrationmessage: () => '<form><tabs>' + tab('general', 'General', [[section('Message', fl([['hwm_name', 'Message ID'], ['hwm_direction', 'Direction'], ['hwm_system', 'System'], ['hwm_messagetype', 'Message type'], ['hwm_clientid', 'Client']]))], [section('Processing', fl([['hwm_messagestatus', 'Status'], ['hwm_processedon', 'Processed on'], ['hwm_error', 'Error detail'], ['hwm_payload', 'Payload']]))]]) + '</tabs></form>',
       clientinteraction: () => '<form><tabs>' + tab('general', 'General', [[section('Interaction', fl([['hwm_name', 'Subject'], ['hwm_clientid', 'Client'], ['hwm_interactiontype', 'Interaction type'], ['hwm_interactionon', 'Date']]))]]) + '</tabs></form>'
     };
     await step('Main forms', async () => {

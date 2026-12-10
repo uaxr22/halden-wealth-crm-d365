@@ -1,0 +1,75 @@
+{
+  "name": "HWM – Case SLA escalation",
+  "description": "SLA-01/02: hourly, flags open wealth cases past their SLA as escalated and raises them to High priority.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      },
+      "$authentication": {
+        "defaultValue": {},
+        "type": "SecureObject"
+      }
+    },
+    "triggers": {
+      "Every_hour": {
+        "type": "Recurrence",
+        "recurrence": {
+          "frequency": "Hour",
+          "interval": 1
+        }
+      }
+    },
+    "actions": {
+      "List_open_cases_past_SLA": {
+        "type": "OpenApiConnection",
+        "inputs": {
+          "host": {
+            "connectionName": "shared_commondataserviceforapps",
+            "operationId": "ListRecords",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+          },
+          "parameters": {
+            "entityName": "hwm_wealthcases",
+            "$select": "hwm_wealthcaseid,hwm_name,hwm_sladue",
+            "$filter": "hwm_casestatus ne 712400003 and hwm_casestatus ne 712400004 and hwm_sladue lt @{utcNow()} and (hwm_escalated eq false or hwm_escalated eq null)"
+          },
+          "authentication": "@parameters('$authentication')"
+        },
+        "runAfter": {}
+      },
+      "Escalate_each_case": {
+        "type": "Foreach",
+        "foreach": "@outputs('List_open_cases_past_SLA')?['body/value']",
+        "runAfter": {
+          "List_open_cases_past_SLA": [
+            "Succeeded"
+          ]
+        },
+        "actions": {
+          "Flag_escalated_and_raise_priority": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_commondataserviceforapps",
+                "operationId": "UpdateRecord",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              },
+              "parameters": {
+                "entityName": "hwm_wealthcases",
+                "recordId": "@items('Escalate_each_case')?['hwm_wealthcaseid']",
+                "item/hwm_escalated": true,
+                "item/hwm_priority": 712400000
+              },
+              "authentication": "@parameters('$authentication')"
+            },
+            "runAfter": {}
+          }
+        }
+      }
+    }
+  }
+}

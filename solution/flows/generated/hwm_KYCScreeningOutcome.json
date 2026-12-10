@@ -1,0 +1,182 @@
+{
+  "name": "HWM – KYC screening outcome",
+  "description": "KYC-01: sets screening outcome and client KYC status from VerifyID result; raises a compliance case for EDD or sanctions.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      },
+      "$authentication": {
+        "defaultValue": {},
+        "type": "SecureObject"
+      }
+    },
+    "triggers": {
+      "When_a_KYC_screening_is_added_or_modified": {
+        "type": "OpenApiConnectionWebhook",
+        "inputs": {
+          "host": {
+            "connectionName": "shared_commondataserviceforapps",
+            "operationId": "SubscribeWebhookTrigger",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+          },
+          "parameters": {
+            "subscriptionRequest/message": 4,
+            "subscriptionRequest/entityname": "hwm_kycscreening",
+            "subscriptionRequest/scope": 4,
+            "subscriptionRequest/filteringattributes": "hwm_idvresult,hwm_pep,hwm_sanctionshit,hwm_highriskcountry,hwm_eddapproved"
+          },
+          "authentication": "@parameters('$authentication')"
+        }
+      }
+    },
+    "actions": {
+      "Compute_KYC_outcome": {
+        "type": "Compose",
+        "inputs": "@if(equals(triggerOutputs()?['body/hwm_idvresult'], 712400002), 712400006, if(equals(triggerOutputs()?['body/hwm_sanctionshit'], true), if(equals(triggerOutputs()?['body/hwm_eddapproved'], true), 712400002, 712400005), if(or(equals(triggerOutputs()?['body/hwm_pep'], true), equals(triggerOutputs()?['body/hwm_highriskcountry'], true)), if(equals(triggerOutputs()?['body/hwm_eddapproved'], true), 712400002, 712400003), if(equals(triggerOutputs()?['body/hwm_idvresult'], 712400001), 712400004, if(equals(triggerOutputs()?['body/hwm_idvresult'], 712400000), 712400001, 712400000)))))",
+        "runAfter": {}
+      },
+      "Outcome_changed": {
+        "type": "If",
+        "runAfter": {
+          "Compute_KYC_outcome": [
+            "Succeeded"
+          ]
+        },
+        "expression": {
+          "not": {
+            "equals": [
+              "@outputs('Compute_KYC_outcome')",
+              "@triggerOutputs()?['body/hwm_outcome']"
+            ]
+          }
+        },
+        "actions": {
+          "Update_screening_outcome": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_commondataserviceforapps",
+                "operationId": "UpdateRecord",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              },
+              "parameters": {
+                "entityName": "hwm_kycscreenings",
+                "recordId": "@triggerOutputs()?['body/hwm_kycscreeningid']",
+                "item/hwm_outcome": "@outputs('Compute_KYC_outcome')"
+              },
+              "authentication": "@parameters('$authentication')"
+            },
+            "runAfter": {}
+          },
+          "Update_client_KYC_status": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_commondataserviceforapps",
+                "operationId": "UpdateRecord",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              },
+              "parameters": {
+                "entityName": "hwm_clients",
+                "recordId": "@triggerOutputs()?['body/_hwm_clientid_value']",
+                "item/hwm_kycstatus": "@outputs('Compute_KYC_outcome')"
+              },
+              "authentication": "@parameters('$authentication')"
+            },
+            "runAfter": {
+              "Update_screening_outcome": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Needs_compliance_review": {
+            "type": "If",
+            "runAfter": {
+              "Update_client_KYC_status": [
+                "Succeeded"
+              ]
+            },
+            "expression": {
+              "or": [
+                {
+                  "equals": [
+                    "@outputs('Compute_KYC_outcome')",
+                    712400003
+                  ]
+                },
+                {
+                  "equals": [
+                    "@outputs('Compute_KYC_outcome')",
+                    712400005
+                  ]
+                }
+              ]
+            },
+            "actions": {
+              "Create_compliance_case": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "CreateRecord",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": {
+                    "entityName": "hwm_wealthcases",
+                    "item/hwm_name": "@{if(equals(outputs('Compute_KYC_outcome'), 712400005), 'Sanctions referral – compliance review', 'Enhanced due diligence review')}",
+                    "item/hwm_category": 712400003,
+                    "item/hwm_priority": 712400000,
+                    "item/hwm_casestatus": 712400000,
+                    "item/hwm_sladue": "@{addHours(utcNow(), 8)}",
+                    "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/_hwm_clientid_value']})"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                },
+                "runAfter": {}
+              }
+            },
+            "else": {
+              "actions": {}
+            }
+          },
+          "Log_screening_message": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_commondataserviceforapps",
+                "operationId": "CreateRecord",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              },
+              "parameters": {
+                "entityName": "hwm_integrationmessages",
+                "item/hwm_name": "@{concat('MSG-', formatDateTime(utcNow(), 'yyMMddHHmmss'))}",
+                "item/hwm_direction": 712400000,
+                "item/hwm_system": 712400001,
+                "item/hwm_messagetype": "SCREENING_RESULT",
+                "item/hwm_messagestatus": 712400000,
+                "item/hwm_processedon": "@utcNow()",
+                "item/hwm_payload": "@{string(triggerOutputs()?['body'])}",
+                "item/hwm_ClientId@odata.bind": "/hwm_clients(@{triggerOutputs()?['body/_hwm_clientid_value']})"
+              },
+              "authentication": "@parameters('$authentication')"
+            },
+            "runAfter": {
+              "Needs_compliance_review": [
+                "Succeeded",
+                "Failed",
+                "Skipped"
+              ]
+            }
+          }
+        },
+        "else": {
+          "actions": {}
+        }
+      }
+    }
+  }
+}

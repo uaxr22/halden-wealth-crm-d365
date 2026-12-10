@@ -103,7 +103,7 @@
   function browserApi(base) {
     const root = (base || '') + '/api/data/v9.2/';
     return async function api(method, path, body, headers) {
-      const r = await fetch(root + path, { method, credentials: 'include', headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'OData-Version': '4.0', 'OData-MaxVersion': '4.0', 'MSCRM.SolutionUniqueName': SOLUTION, Prefer: 'return=representation' }, headers || {}), body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(root + path, { method, credentials: 'include', headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'OData-Version': '4.0', 'OData-MaxVersion': '4.0', Prefer: 'return=representation' }, /^(EntityDefinitions|RelationshipDefinitions|webresourceset|sitemaps|appmodules)/.test(path) && method === 'POST' ? { 'MSCRM.SolutionUniqueName': SOLUTION } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined });
       const t = await r.text();
       let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = t; }
       if (!r.ok) { const err = new Error(method + ' ' + path + ' → ' + r.status + ' ' + ((j && j.error && j.error.message) || t).slice(0, 400)); err.status = r.status; throw err; }

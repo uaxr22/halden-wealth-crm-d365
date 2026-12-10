@@ -11,7 +11,7 @@ if (!DATAVERSE_URL || !TENANT_ID || !CLIENT_ID || !CLIENT_SECRET) { console.erro
   if (!tok.access_token) throw new Error('Token request failed: ' + (tok.error_description || JSON.stringify(tok)));
   const root = DATAVERSE_URL.replace(/\/$/, '') + '/api/data/v9.2/';
   const api = async (method, p, body, headers) => {
-    const r = await fetch(root + p, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'OData-Version': '4.0', 'OData-MaxVersion': '4.0', 'MSCRM.SolutionUniqueName': P.SOLUTION, Prefer: 'return=representation' }, headers || {}), body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(root + p, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'OData-Version': '4.0', 'OData-MaxVersion': '4.0', Prefer: 'return=representation' }, /^(EntityDefinitions|RelationshipDefinitions|webresourceset|sitemaps|appmodules)/.test(p) && method === 'POST' ? { 'MSCRM.SolutionUniqueName': P.SOLUTION } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined });
     const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = t; }
     if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status} ${((j && j.error && j.error.message) || t).slice(0, 400)}`); e.status = r.status; throw e; }
     return j;

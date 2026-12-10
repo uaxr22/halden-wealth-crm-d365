@@ -1,0 +1,36 @@
+# Builds / updates the Halden Wealth CRM in a Dynamics 365 (Dataverse) environment from dataverse/provision.js.
+# Idempotent – safe to re-run. Needs an app registration added as an application user (System Customizer or higher):
+#   secrets: PP_APP_ID, PP_CLIENT_SECRET, PP_TENANT_ID     variable or input: environment URL
+name: Dataverse – provision Halden Wealth CRM
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment_url:
+        description: Dataverse environment URL
+        default: https://orgf2905a5a.crm17.dynamics.com
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check credentials
+        env: { APP: '${{ secrets.PP_APP_ID }}' }
+        run: |
+          if [ -z "$APP" ]; then
+            echo "### Add secrets PP_APP_ID, PP_CLIENT_SECRET and PP_TENANT_ID first (see docs/dynamics365.md)" >> "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+      - name: Provision solution, tables, forms, views, app and sample data
+        run: node dataverse/run.js
+        env:
+          DATAVERSE_URL: ${{ inputs.environment_url }}
+          TENANT_ID: ${{ secrets.PP_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PP_APP_ID }}
+          CLIENT_SECRET: ${{ secrets.PP_CLIENT_SECRET }}

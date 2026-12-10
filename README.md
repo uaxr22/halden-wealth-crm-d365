@@ -3,7 +3,9 @@
 [![CI – regression pack](https://github.com/uaxr22/halden-wealth-crm-d365/actions/workflows/ci.yml/badge.svg)](https://github.com/uaxr22/halden-wealth-crm-d365/actions/workflows/ci.yml)
 [![CD – deploy to GitHub Pages](https://github.com/uaxr22/halden-wealth-crm-d365/actions/workflows/deploy.yml/badge.svg)](https://github.com/uaxr22/halden-wealth-crm-d365/actions/workflows/deploy.yml)
 
-**Live demo:** https://uaxr22.github.io/halden-wealth-crm-d365/
+**Live demo (web prototype):** https://uaxr22.github.io/halden-wealth-crm-d365/
+
+**Dynamics 365 app:** *Halden Wealth CRM* model-driven app in the NorthstarDev environment – built by `dataverse/provision.js`. See [`docs/dynamics365.md`](docs/dynamics365.md).
 
 A CRM-based wealth management platform for **Halden Private Wealth**, a fictitious UK wealth manager,
 designed on Microsoft Dynamics 365 Customer Engagement, Dataverse, Power Automate and Power BI –
@@ -58,7 +60,8 @@ flowchart LR
 | `powerbi/` | DAX measures and report specification |
 | `test-management/` | Test strategy, UAT plan, regression pack, traceability matrix, defect log, **Azure DevOps import CSV** |
 | `tests/` | `unit` (rules + 31 automated cases), `integration` (contracts), `sql` (Python), `e2e` (Playwright) |
-| `.github/workflows/` | CI, CD to GitHub Pages, Power Platform ALM |
+| `dataverse/` | Provisioning script that builds the real Dynamics 365 solution, plus form-script web resources |
+| `.github/workflows/` | CI, CD to GitHub Pages, Power Platform ALM, Dataverse provisioning |
 
 ## How the testing maps to the work
 

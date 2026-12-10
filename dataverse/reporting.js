@@ -19,7 +19,7 @@
     { key: 'pipeline', entity: 'hwm_client', name: 'Onboarding pipeline', desc: 'Clients still onboarding by stage', type: 'Funnel', data: data('hwm_client', 'hwm_onboardingstage', 'hwm_clientid', 'count', cond('hwm_clientstatus', 'eq', [OPT])) },
     { key: 'cases', entity: 'hwm_wealthcase', name: 'Open cases by category', desc: 'New, In Progress and On Hold cases by category (Power BI: [Open Cases])', type: 'Bar', data: data('hwm_wealthcase', 'hwm_category', 'hwm_wealthcaseid', 'count', cond('hwm_casestatus', 'ne', [OPT + 3, OPT + 4])) },
     { key: 'sla', entity: 'hwm_wealthcase', name: 'Open cases by SLA escalation', desc: 'Open cases flagged by the SLA escalation flow', type: 'Pie', data: data('hwm_wealthcase', 'hwm_escalated', 'hwm_wealthcaseid', 'count', cond('hwm_casestatus', 'ne', [OPT + 3, OPT + 4])) },
-    { key: 'msgs', entity: 'hwm_integrationmessage', name: 'Interface messages by status', desc: 'Integration messages by processing status', type: 'Doughnut', data: data('hwm_integrationmessage', 'hwm_messagestatus', 'hwm_integrationmessageid', 'count') }
+    { key: 'msgs', entity: 'hwm_integrationmessage', name: 'Interface messages by status', desc: 'Integration messages by processing status', type: 'Column', data: data('hwm_integrationmessage', 'hwm_messagestatus', 'hwm_integrationmessageid', 'count') }
   ];
 
   async function deploy(api, opts) {
